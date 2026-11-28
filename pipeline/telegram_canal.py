@@ -385,10 +385,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--simulacro", action="store_true", help="enseña los mensajes sin publicar ni guardar nada")
     ap.add_argument("--acto", help="publica solo este acto (aunque sea antiguo)")
-    ap.add_argument("--dias", type=int, default=4, help="antigüedad máxima de la oferta o adjudicación (def. 4 días)")
+    ap.add_argument("--dias", type=int, default=5, help="antigüedad máxima de la oferta o adjudicación (def. 4 días)")
     ap.add_argument("--tipo", choices=["todo", "ofertas", "adjudicaciones"], default="todo")
     ap.add_argument("--datos", help="carpeta con los JSON de web/data (pruebas, sin Supabase)")
     ap.add_argument("--hoy", help="fecha de hoy AAAA-MM-DD (pruebas)")
+    ap.add_argument("--ahora", help="momento ISO con zona, p. ej. 2026-11-27T00:30:00+00:00 (pruebas de --horario)")
+    ap.add_argument("--horario", action="store_true", help="ejecución automática: no publica de 22:00 a 07:59 (hora de Aragón); lo hará la primera pasada de la mañana")
     ap.add_argument("--comprobar", action="store_true", help="solo dice si hay algo pendiente (pendientes=si|no en GITHUB_OUTPUT)")
     ap.add_argument("--sin-imagen", action="store_true", help="publica solo texto (sin la tarjeta)")
     ap.add_argument("--carpeta", default="tarjetas_telegram", help="en simulacro, dónde se guardan las imágenes")
@@ -402,6 +404,15 @@ def main(argv=None):
         resumen("ℹ️ Telegram: faltan los secretos TELEGRAM_BOT_TOKEN y/o TELEGRAM_CANAL; no se publica nada.")
         return 0
 
+    if a.horario:
+        from zoneinfo import ZoneInfo
+        ahora = (dt.datetime.fromisoformat(a.ahora) if a.ahora else dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo("Europe/Madrid"))
+        if not (8 <= ahora.hour < 22):
+            resumen(f"🌙 Telegram: son las {ahora:%H:%M} en Aragón; de noche no se publica. Lo hará la primera pasada de la mañana (08:17).")
+            if a.comprobar and os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                    f.write("pendientes=no\n")
+            return 0
     fuente = Local(a.datos) if a.datos else Supabase()
     hoy = dt.date.fromisoformat(a.hoy) if a.hoy else dt.date.today()
     desde = (hoy - dt.timedelta(days=a.dias)).isoformat()
