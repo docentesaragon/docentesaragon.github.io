@@ -2,14 +2,14 @@ name: Descarga semanal de Educaragón
 
 on:
   schedule:
-    # 1) REINTENTOS DE LA TARDE: de lunes a viernes, cada hora entre las 12 y las 16 UTC (a los 5 minutos, porque a en punto GitHub va saturado).
-    #    pipeline/puerta_horaria.py deja pasar solo las de 14:00 a 17:59 hora de Aragón (invierno = 13-16 UTC, verano = 12-15 UTC).
-    #    Cada pasada mira si Educaragón ha publicado algo que aún no está en la web: si sí, lo sube y avisa; si no, no toca nada y termina en un minuto.
-    - cron: "5 12-16 * * 1-5"
-    # 2) LA DE SIEMPRE: lunes a viernes a las 17:00 UTC (18:00/19:00 en Aragón). Hace la descarga completa, haya o no novedades.
-    - cron: "0 17 * * 1-5"
+    # 1) REINTENTOS (v3.9): de lunes a viernes, cada media hora (minutos 17 y 47) entre las 6 y las 20 UTC.
+    #    pipeline/puerta_horaria.py deja pasar solo las de 08:00 a 21:59 hora de Aragón y para las que GitHub haya retrasado hasta la noche.
+    #    Cada pasada mira si Educaragón ha publicado algo que aún no está en la web: si sí, lo sube, avisa y lo publica en Telegram; si no, termina enseguida.
+    - cron: "17,47 6-20 * * 1-5"
+    # 2) DESCARGA COMPLETA: lunes a viernes a las 19:33 UTC (20:33 invierno / 21:33 verano), haya o no novedades.
+    - cron: "33 19 * * 1-5"
     # 3) Los domingos, un repaso más largo (30 días) por si Educaragón publicó algún fichero con retraso.
-    - cron: "0 18 * * 0"
+    - cron: "43 18 * * 0"
   workflow_dispatch:
     inputs:
       dias:
@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 40
     env:
       # Solo los reintentos horarios de la tarde llevan «solo si hay novedades» y pasan por la puerta horaria.
-      ES_REINTENTO: ${{ github.event.schedule == '5 12-16 * * 1-5' && 'si' || 'no' }}
+      ES_REINTENTO: ${{ github.event.schedule == '17,47 6-20 * * 1-5' && 'si' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -80,7 +80,7 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
-        run: python pipeline/telegram_canal.py --comprobar
+        run: python pipeline/telegram_canal.py --comprobar --horario
       - name: Preparar el dibujo de la tarjeta (solo si hay algo que publicar)
         if: steps.tg.outputs.pendientes == 'si'
         continue-on-error: true
@@ -96,4 +96,4 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CANAL: ${{ secrets.TELEGRAM_CANAL }}
-        run: python pipeline/telegram_canal.py
+        run: python pipeline/telegram_canal.py --horario
