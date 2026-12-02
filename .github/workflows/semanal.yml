@@ -2,12 +2,13 @@ name: Descarga semanal de Educaragón
 
 on:
   schedule:
-    # 1) REINTENTOS (v3.9): de lunes a viernes, cada media hora (minutos 17 y 47) entre las 6 y las 20 UTC.
-    #    pipeline/puerta_horaria.py deja pasar solo las de 08:00 a 21:59 hora de Aragón y para las que GitHub haya retrasado hasta la noche.
+    # 1) PASADAS RÁPIDAS (v3.11): TODOS LOS DÍAS, cada media hora (minutos 17 y 47) entre las 6 y las 14 UTC.
+    #    pipeline/puerta_horaria.py deja pasar solo las de 08:00 a 14:59 hora de Aragón. GitHub se salta muchas: el reloj externo
+    #    (cron-job.org) lanza las mismas pasadas con «reintento = si» a las 8:17, 8:47 … 14:47.
     #    Cada pasada mira si Educaragón ha publicado algo que aún no está en la web: si sí, lo sube, avisa y lo publica en Telegram; si no, termina enseguida.
-    - cron: "17,47 6-20 * * 1-5"
-    # 2) DESCARGA COMPLETA: lunes a viernes a las 19:33 UTC (20:33 invierno / 21:33 verano), haya o no novedades.
-    - cron: "33 19 * * 1-5"
+    - cron: "17,47 6-14 * * *"
+    # 2) DESCARGA COMPLETA: todos los días a las 13:53 UTC (14:53 invierno / 15:53 verano), haya o no novedades.
+    - cron: "53 13 * * *"
     # 3) Los domingos, un repaso más largo (30 días) por si Educaragón publicó algún fichero con retraso.
     - cron: "43 18 * * 0"
   workflow_dispatch:
@@ -15,6 +16,9 @@ on:
       dias:
         description: "Cuántos días hacia atrás buscar (a mano: 21 por defecto; cada día laborable se usan 7 y los domingos 30)"
         default: "21"
+      reintento:
+        description: "«si» = pasada rápida (solo sube si hay novedades y respeta el horario de 8 a 15 h). La usa el reloj externo (cron-job.org) porque GitHub se salta muchas de sus propias programaciones."
+        default: "no"
 
 # Nunca dos ejecuciones a la vez (por ejemplo, si una pasada se retrasa o la lanzas a mano mientras corre otra): se ponen en cola.
 concurrency:
@@ -30,7 +34,7 @@ jobs:
     timeout-minutes: 40
     env:
       # Solo los reintentos horarios de la tarde llevan «solo si hay novedades» y pasan por la puerta horaria.
-      ES_REINTENTO: ${{ github.event.schedule == '17,47 6-20 * * 1-5' && 'si' || 'no' }}
+      ES_REINTENTO: ${{ (github.event.schedule == '17,47 6-14 * * *' || github.event.inputs.reintento == 'si') && 'si' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,7 +70,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          DIAS: ${{ github.event.inputs.dias || (github.event.schedule == '0 18 * * 0' && '30' || '7') }}
+          DIAS: ${{ github.event.inputs.dias || (github.event.schedule == '43 18 * * 0' && '30' || '7') }}
         run: |
           EXTRA=""
           if [ "$ES_REINTENTO" = "si" ]; then EXTRA="--solo-novedades"; fi
