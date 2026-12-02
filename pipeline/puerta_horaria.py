@@ -2,8 +2,8 @@
 """Puerta horaria de los reintentos del robot semanal (la usa .github/workflows/semanal.yml).
 
 GitHub programa las tareas en hora UTC, pero Aragón cambia de hora dos veces al año (UTC+1 en invierno, UTC+2 en verano).
-Desde la v3.9 los reintentos van cada media hora entre las 6 y las 20 UTC, y esta puerta deja pasar solo los que, en hora de Aragón,
-caen entre las 08:00 y las 21:59 (invierno 7-20 UTC, verano 6-19 UTC). Además, si GitHub retrasa una ejecución hasta la noche
+Desde la v3.11 las pasadas rápidas van cada media hora, todos los días, entre las 6 y las 14 UTC (y desde el reloj externo cron-job.org),
+y esta puerta deja pasar solo las que, en hora de Aragón, caen entre las 08:00 y las 14:59 (invierno 7-13 UTC, verano 6-12 UTC). Además, si GitHub retrasa una ejecución hasta la noche
 (ocurre: a veces horas), la puerta la para y no se publica nada de madrugada.
 
 Las demás ejecuciones (la de siempre de la tarde, la del domingo y las lanzadas a mano) no pasan por la puerta: siempre siguen.
@@ -18,7 +18,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-DESDE, HASTA = 8, 21           # horas de Aragón, ambas incluidas (08:00 a 21:59)
+DESDE, HASTA = 8, 14           # horas de Aragón, ambas incluidas (08:00 a 14:59)
 ZONA = ZoneInfo("Europe/Madrid")
 
 
