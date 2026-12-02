@@ -3,7 +3,9 @@
 import { h, llenar, miles, fmtCorta, fmtDMA, claveDe, parseClave, textoClave, localidadBonita, centroBonito, bonito, leerLocal, guardarLocal } from "./util.js";
 import { D, YO, guardarYo, nombreCuerpo, actosDe } from "./datos.js";
 import { CUENTA, entrarConGoogle, entrarConCorreo, crearCuenta, recuperarContrasena, nuevaContrasena, salir, pagoHecho,
-  diasDePrueba, misReferidos, usarCodigo, enlacesInvitar, codigoPendiente, guardarNombre, buscarMisListas, guardarAhora, ERRORES_NOMBRE, nombreValido, TEXTO_SYNC } from "./cuenta.js";
+  diasDePrueba, misReferidos, usarCodigo, enlacesInvitar, codigoPendiente, guardarNombre, buscarMisListas, guardarAhora, ERRORES_NOMBRE, nombreValido, TEXTO_SYNC,
+  miTester, guardarTester, quitarTester } from "./cuenta.js";
+import { enPruebas, URL_PLAY, URL_UNIRSE } from "./inicio.js";
 import { productoActual, cursoDeProducto, compraDisponible, precioEnPlay, comprarPase, restaurarCompra } from "./compra.js";
 import { situacion, nombreEspBonito } from "./comun.js";
 import { filtrar } from "./vacantes.js";
@@ -23,6 +25,7 @@ let buscando = false;
 const CLAVE_PASOS = "docentes-aragon:pasos-ocultos";   // «Primeros pasos» ocultados a mano en este dispositivo
 let autoLanzada = false;   // la búsqueda automática se intenta una sola vez por carga de la página
 const CLAVE_BUSQUEDA = "docentes-aragon:busqueda";   // «ya buscadas hoy» en este dispositivo (solo una fecha y una marca de la cuenta, nada personal)
+let irATester = false;     // llegó con #/yo?tester=1 (botón «Apuntarme como tester» de Inicio): se baja hasta el bloque y se pone el cursor
 let lugarActual = null;    // centro o localidad cuya distancia se está mirando: { localidad, centro, cod, provincia } (llega con #/yo?lugar=...)
 
 export function yo(raiz, params) {
@@ -30,6 +33,7 @@ export function yo(raiz, params) {
     lugarActual = params.lugar ? { localidad: params.lugar, centro: params.centro || "", cod: params.cod || "", provincia: params.prov || "" } : null;
   } else params = {};
   if (params.manual === "1") manualAbierto = true;
+  if (params.tester === "1") irATester = true;
   if (!CUENTA.activa) return seguimiento(raiz);               // modo de prueba, sin cuenta
   if (CUENTA.recuperando && CUENTA.estado !== "anonimo") return pantallaEntrada(raiz, "nueva");   // llegó desde el enlace de «he olvidado mi contraseña»
   if (CUENTA.estado === "anonimo") return pantallaEntrada(raiz);
@@ -80,6 +84,7 @@ function seguimiento(raiz) {
   llenar(raiz,
     cabecera,
     CUENTA.activa ? [mensajeCuenta(), barraCuenta(raiz), avisoDeAcceso(raiz)] : null,
+    CUENTA.activa && !ro ? bloqueTester() : null,
     CUENTA.activa && !ro ? primerosPasos(raiz) : null,
     lugarActual && !ro ? bloqueLugar(raiz) : null,
     CUENTA.activa && !ro ? bloqueBuscar(raiz) : null,
@@ -420,6 +425,63 @@ function avisoDeAcceso(raiz) {
   return null;
 }
 
+// ---------- testers de Google Play: «Ayúdanos a llegar a Google Play» ----------
+function bloqueTester() {
+  if (!enPruebas()) return null;
+  const caja = h("section", { class: "bloque tester", id: "tester", "aria-labelledby": "tester-h" },
+    h("h3", { id: "tester-h" }, "Ayúdanos a llegar a Google Play"), h("p", { class: "tenue", id: "tester-carga" }, "Cargando…"));
+  const bajar = () => {
+    if (!irATester) return;
+    irATester = false;
+    requestAnimationFrame(() => { caja.scrollIntoView({ block: "center" }); caja.querySelector("input")?.focus({ preventScroll: true }); });
+  };
+  miTester().then((t) => { pintarTester(caja, t === undefined ? "error" : t, false); bajar(); });
+  return caja;
+}
+
+function pintarTester(caja, t, editando) {
+  const titulo = h("h3", { id: "tester-h" }, "Ayúdanos a llegar a Google Play");
+  if (t === "error") { llenar(caja, titulo, h("p", { class: "tenue", id: "tester-error" }, "No disponible en este momento.")); return; }
+  const msg = h("p", { class: "tenue peq", id: "tester-msg", role: "status" });
+  if (t && !editando) {
+    const anadido = t.estado === "anadido";
+    llenar(caja, titulo,
+      anadido
+        ? h("p", { id: "tester-anadido" }, "¡Ya estás dentro! Te hemos añadido con ", h("strong", null, t.gmail), ". Ahora pulsa ",
+          h("a", { href: URL_UNIRSE, target: "_blank", rel: "noopener", id: "tester-unirse" }, "Unirme a la prueba"),
+          " con esa misma cuenta de Google y después ", h("a", { href: URL_PLAY, target: "_blank", rel: "noopener", id: "tester-play" }, "instala la app desde Google Play"), ".")
+        : h("p", { id: "tester-pendiente" }, "Apuntado con ", h("strong", null, t.gmail), ". En uno o dos días te añadimos a la prueba y aquí verás el enlace para instalarla."),
+      h("p", { class: "tenue peq" }, "Úsala unos días y cuéntanos qué falla o qué echas en falta en «Avisa a la administración» (al final de esta página). Gracias por ayudar."),
+      h("div", { class: "campos" },
+        h("button", { type: "button", class: "boton sec", id: "tester-cambiar", onclick: () => pintarTester(caja, t, true) }, "Cambiar el correo"),
+        h("button", { type: "button", class: "enlace", id: "tester-quitar", onclick: async () => {
+          if (await quitarTester()) pintarTester(caja, null, false); else { msg.textContent = "No se ha podido quitar. Inténtalo de nuevo."; }
+        } }, "Ya no quiero ser tester")),
+      msg);
+    return;
+  }
+  const input = h("input", { type: "email", id: "tester-gmail", placeholder: "tucorreo@gmail.com", autocomplete: "email", value: t?.gmail || "", required: true });
+  const aviso = h("p", { class: "tenue peq", id: "tester-aviso", hidden: true }, "Ojo: tiene que ser la cuenta de Google con la que entras en Google Play (casi siempre acaba en @gmail.com).");
+  input.addEventListener("input", () => { const v = input.value.trim().toLowerCase(); aviso.hidden = !v.includes("@") || /@(gmail|googlemail)\.com$/.test(v); });
+  llenar(caja, titulo,
+    h("p", null, "La app de Android está en fase de pruebas. Para instalarla, Google nos pide la lista de personas que la prueban: escribe la ",
+      h("strong", null, "cuenta de Google (Gmail)"), " que usas en Google Play y te añadimos en uno o dos días."),
+    h("form", { class: "campos", id: "tester-form", onsubmit: async (e) => {
+      e.preventDefault();
+      const boton = e.target.querySelector("button[type=submit]"); boton.disabled = true;
+      const r = await guardarTester(input.value);
+      boton.disabled = false;
+      if (r === "ok") { pintarTester(caja, await miTester() || { gmail: input.value.trim().toLowerCase(), estado: "pendiente" }, false); return; }
+      msg.textContent = r === "invalido" ? "Escribe un correo válido, por ejemplo tucorreo@gmail.com." : "No se ha podido guardar. Inténtalo de nuevo.";
+    } },
+      h("label", null, "Tu Gmail", input),
+      h("button", { type: "submit", class: "boton", id: "tester-guardar" }, t ? "Guardar el correo nuevo" : "Apuntarme como tester"),
+      t ? h("button", { type: "button", class: "enlace", id: "tester-cancelar", onclick: () => pintarTester(caja, t, false) }, "Cancelar") : null),
+    aviso,
+    h("p", { class: "tenue peq" }, "Solo lo usamos para darte acceso a la app en Google Play. Puedes quitarlo cuando quieras."),
+    msg);
+}
+
 // ---------- invitar: «Invita y consigue la app gratis» ----------
 export function bloqueInvitar() {
   const caja = h("div", { class: "bloque invitar", id: "invitar" }, h("h3", null, "Invita y consigue la app gratis"), h("p", { class: "tenue", id: "ref-carga" }, "Cargando…"));
@@ -654,5 +716,6 @@ function pantallaPase(raiz) {
           h("button", { type: "button", class: "boton sec", id: "comprobar", onclick: accion(async () => { await pagoHecho(); return { ok: CUENTA.estado === "con_pase" && CUENTA.pase.tipo !== "prueba", mensaje: "Todavía no vemos ningún pase de pago en tu cuenta." }; }) }, "Ya he comprado: comprobar mi pase")],
       verCompra && CUENTA.estado === "con_pase" ? h("button", { type: "button", class: "enlace", id: "volver", onclick: () => { verCompra = false; yo(raiz); } }, "Volver a Mi seguimiento") : null,
       msg),
+    bloqueTester(),
     bloqueInvitar());
 }

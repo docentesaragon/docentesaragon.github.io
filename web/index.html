@@ -25,7 +25,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b5122b">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=ef7a0f9ac7">
+<link rel="stylesheet" href="css/style.css?v=4b5e1f8510">
 </head>
 <body>
 <a class="saltar" href="#vista">Saltar al contenido</a>
@@ -37,6 +37,7 @@
     </a>
   </div>
   <nav class="pestanas" aria-label="Secciones">
+    <a href="#/inicio" data-vista="inicio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg><span class="et">Inicio</span></a>
     <a href="#/semana" data-vista="semana"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h3v3h-3z"/></svg><span class="et">Semana</span></a>
     <a href="#/historico" data-vista="historico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg><span class="et">Histórico</span></a>
     <a href="#/vacantes" data-vista="vacantes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18"/></svg><span class="et">Vacantes</span></a>
@@ -59,31 +60,32 @@
 <script type="importmap">
 {
   "imports": {
-    "./js/admin.js": "./js/admin.js?v=ef7a0f9ac7",
-    "./js/ajustes.js": "./js/ajustes.js?v=ef7a0f9ac7",
-    "./js/avisos.js": "./js/avisos.js?v=ef7a0f9ac7",
-    "./js/ayuda.js": "./js/ayuda.js?v=ef7a0f9ac7",
-    "./js/botonescentro.js": "./js/botonescentro.js?v=ef7a0f9ac7",
-    "./js/casa.js": "./js/casa.js?v=ef7a0f9ac7",
-    "./js/compra.js": "./js/compra.js?v=ef7a0f9ac7",
-    "./js/comun.js": "./js/comun.js?v=ef7a0f9ac7",
-    "./js/cuenta.js": "./js/cuenta.js?v=ef7a0f9ac7",
-    "./js/datos.js": "./js/datos.js?v=ef7a0f9ac7",
-    "./js/distancia.js": "./js/distancia.js?v=ef7a0f9ac7",
-    "./js/favoritos.js": "./js/favoritos.js?v=ef7a0f9ac7",
-    "./js/geo_aragon.js": "./js/geo_aragon.js?v=ef7a0f9ac7",
-    "./js/historico.js": "./js/historico.js?v=ef7a0f9ac7",
-    "./js/mapa.js": "./js/mapa.js?v=ef7a0f9ac7",
-    "./js/probabilidad.js": "./js/probabilidad.js?v=ef7a0f9ac7",
-    "./js/ruta.js": "./js/ruta.js?v=ef7a0f9ac7",
-    "./js/semana.js": "./js/semana.js?v=ef7a0f9ac7",
-    "./js/util.js": "./js/util.js?v=ef7a0f9ac7",
-    "./js/vacantes.js": "./js/vacantes.js?v=ef7a0f9ac7",
-    "./js/yo.js": "./js/yo.js?v=ef7a0f9ac7"
+    "./js/admin.js": "./js/admin.js?v=4b5e1f8510",
+    "./js/ajustes.js": "./js/ajustes.js?v=4b5e1f8510",
+    "./js/avisos.js": "./js/avisos.js?v=4b5e1f8510",
+    "./js/ayuda.js": "./js/ayuda.js?v=4b5e1f8510",
+    "./js/botonescentro.js": "./js/botonescentro.js?v=4b5e1f8510",
+    "./js/casa.js": "./js/casa.js?v=4b5e1f8510",
+    "./js/compra.js": "./js/compra.js?v=4b5e1f8510",
+    "./js/comun.js": "./js/comun.js?v=4b5e1f8510",
+    "./js/cuenta.js": "./js/cuenta.js?v=4b5e1f8510",
+    "./js/datos.js": "./js/datos.js?v=4b5e1f8510",
+    "./js/distancia.js": "./js/distancia.js?v=4b5e1f8510",
+    "./js/favoritos.js": "./js/favoritos.js?v=4b5e1f8510",
+    "./js/geo_aragon.js": "./js/geo_aragon.js?v=4b5e1f8510",
+    "./js/historico.js": "./js/historico.js?v=4b5e1f8510",
+    "./js/inicio.js": "./js/inicio.js?v=4b5e1f8510",
+    "./js/mapa.js": "./js/mapa.js?v=4b5e1f8510",
+    "./js/probabilidad.js": "./js/probabilidad.js?v=4b5e1f8510",
+    "./js/ruta.js": "./js/ruta.js?v=4b5e1f8510",
+    "./js/semana.js": "./js/semana.js?v=4b5e1f8510",
+    "./js/util.js": "./js/util.js?v=4b5e1f8510",
+    "./js/vacantes.js": "./js/vacantes.js?v=4b5e1f8510",
+    "./js/yo.js": "./js/yo.js?v=4b5e1f8510"
   }
 }
 </script>
 <!--/mapa-modulos-->
-<script type="module" src="js/app.js?v=ef7a0f9ac7"></script>
+<script type="module" src="js/app.js?v=4b5e1f8510"></script>
 </body>
 </html>

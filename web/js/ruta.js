@@ -5,5 +5,5 @@ export function ir(vista, params = {}) {
 }
 export function leerRuta() {
   const [ruta, q] = location.hash.replace(/^#\/?/, "").split("?");
-  return { vista: ruta || "semana", params: Object.fromEntries(new URLSearchParams(q || "")) };
+  return { vista: ruta || "inicio", params: Object.fromEntries(new URLSearchParams(q || "")) };
 }

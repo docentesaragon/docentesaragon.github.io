@@ -2,12 +2,12 @@
 // Secciones como en DocentsCV: Usuarios y pagos · Embudo · Sugerencias y reclamaciones · Pruebas terminadas sin pagar · Subir PDF.
 import { h, llenar, miles, fmtDMA } from "./util.js";
 import { CUENTA, adminResumen, adminUsuarios, adminEmbudo, adminPruebasTerminadas, adminAccion, adminMensajes, adminResponder, verComo,
-  adminListarPdf, adminSubirPdf, adminBorrarPdf } from "./cuenta.js";
+  adminListarPdf, adminSubirPdf, adminBorrarPdf, adminTesters, adminTestersMarcar } from "./cuenta.js";
 import { segmento } from "./comun.js";
 import { ir } from "./ruta.js";
 
 const SECCIONES = [
-  ["usuarios", "Usuarios y pagos"], ["embudo", "Embudo"], ["mensajes", "Sugerencias y reclamaciones"],
+  ["usuarios", "Usuarios y pagos"], ["embudo", "Embudo"], ["mensajes", "Sugerencias y reclamaciones"], ["testers", "Testers de Google Play"],
   ["pruebas", "Pruebas terminadas sin pagar (22 días o más)"], ["pdf", "Subir PDF"],
 ];
 const TIPO_PASE = { prueba: "Prueba", pago_unico: "Pago único", suscripcion: "Suscripción", invitaciones: "Gratis por invitar", manual: "Regalo" };
@@ -29,7 +29,7 @@ export function admin(raiz, params = {}) {
     h("nav", { class: "admin-menu", "aria-label": "Secciones de administración" },
       SECCIONES.map(([k, t]) => h("a", { href: `#/admin?seccion=${k}&_sinfoco=1`, id: `adm-${k}`, class: "boton sec", "aria-current": k === seccion ? "page" : null }, t))),
     cuerpo);
-  ({ usuarios, embudo, mensajes, pruebas, pdf })[seccion](cuerpo, params).catch((e) => {
+  ({ usuarios, embudo, mensajes, testers, pruebas, pdf })[seccion](cuerpo, params).catch((e) => {
     console.error(e);
     llenar(cuerpo, h("p", { class: "error", role: "alert", id: "adm-error" }, "No se pudo cargar esta sección: " + e.message));
   });
@@ -158,6 +158,44 @@ function tarjetaMensaje(m, recargar) {
       h("button", { type: "button", class: "boton", id: `adm-resolver-${m.id}`, onclick: guardar("resuelto") }, "Responder y marcar resuelto"),
       m.estado === "nuevo" ? h("button", { type: "button", class: "boton sec", id: `adm-visto-${m.id}`, onclick: guardar("visto") }, "Marcar visto") : null,
       m.estado === "resuelto" ? h("button", { type: "button", class: "boton sec", id: `adm-reabrir-${m.id}`, onclick: guardar("nuevo") }, "Reabrir") : null));
+}
+
+// ---------- Testers de Google Play ----------
+async function testers(cuerpo) {
+  let msg = "";
+  async function pintar() {
+    const filas = await adminTesters();
+    const pend = filas.filter((f) => f.estado === "pendiente");
+    const copiar = (lista, que) => async () => {
+      const t = lista.map((f) => f.gmail).join(", ");
+      try { await navigator.clipboard.writeText(t); msg = `Copiados ${lista.length} ${que}. Pégalos en Play Console.`; } catch (e) { msg = t; }
+      pintar();
+    };
+    const marcar = (users, estado) => async () => {
+      try { const n = await adminTestersMarcar(users, estado); msg = estado === "anadido" ? `Marcados como añadidos: ${n}.` : `Devueltos a pendiente: ${n}.`; } catch (e) { msg = "No se pudo: " + e.message; }
+      pintar();
+    };
+    llenar(cuerpo, h("div", { class: "bloque", id: "adm-testers" },
+      h("h3", null, "Testers de Google Play"),
+      h("p", { class: "tenue peq" }, "Correos de Google que la gente deja en Mi seguimiento → «Ayúdanos a llegar a Google Play». Para darles acceso: copia los pendientes, pégalos en Play Console → Probar y publicar → Pruebas → Prueba cerrada → Testers (tu lista de correos) → Guardar, y después pulsa «Marcar los pendientes como añadidos». Cuando los marques, cada persona verá en su Mi seguimiento el enlace «Unirme a la prueba»."),
+      h("p", { id: "adm-testers-cifras" }, h("strong", null, String(filas.length)), ` ${filas.length === 1 ? "persona apuntada" : "personas apuntadas"} · `, h("strong", null, String(pend.length)), " pendientes de añadir"),
+      filas.length ? [
+        h("div", { class: "campos" },
+          h("button", { type: "button", class: "boton", id: "adm-testers-copiar", disabled: !pend.length, onclick: copiar(pend, "correos pendientes") }, `Copiar los ${pend.length} pendientes`),
+          h("button", { type: "button", class: "boton sec", id: "adm-testers-marcar", disabled: !pend.length, onclick: marcar(null, "anadido") }, "Marcar los pendientes como añadidos"),
+          h("button", { type: "button", class: "boton sec", id: "adm-testers-copiar-todos", onclick: copiar(filas, "correos") }, "Copiar todos")),
+        msg ? h("p", { class: "tenue peq", id: "adm-testers-msg", role: "status" }, msg) : null,
+        h("div", { class: "tabla-wrap" }, h("table", { class: "datos tabla-admin", id: "adm-testers-tabla" },
+          h("thead", null, h("tr", null, ["Gmail", "Cuenta", "Apuntado", "Estado", ""].map((t) => h("th", null, t)))),
+          h("tbody", null, filas.map((f) => h("tr", { "data-user": f.user_id },
+            h("td", null, h("strong", null, f.gmail)), h("td", { class: "tenue peq" }, f.email), h("td", null, fmtDMA((f.creado || "").slice(0, 10))),
+            h("td", null, h("span", { class: "chip " + (f.estado === "anadido" ? "oro" : "") }, f.estado === "anadido" ? "Añadido" : "Pendiente")),
+            h("td", null, f.estado === "anadido"
+              ? h("button", { type: "button", class: "enlace", onclick: marcar([f.user_id], "pendiente") }, "Volver a pendiente")
+              : h("button", { type: "button", class: "enlace", onclick: marcar([f.user_id], "anadido") }, "Marcar añadido")))))))]
+        : h("p", { class: "vacio", id: "adm-sin-testers" }, "Todavía no se ha apuntado nadie.")));
+  }
+  await pintar();
 }
 
 // ---------- Pruebas terminadas sin pagar ----------

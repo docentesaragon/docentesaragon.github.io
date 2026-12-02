@@ -8,7 +8,7 @@ const cfg = window.CONFIG || {};
 const URL_SB = (cfg.supabaseUrl || "").replace(/\/$/, "");
 const CLAVE_SESION = "docentes-aragon:sesion";
 const CLAVE_REF = "docentes-aragon:ref";     // código de invitación que trae el enlace (?ref=ARA-XXXXX), hasta que se use
-const VERSION_PRIVACIDAD = "2026-11-07-v3.4";   // versión de privacidad/condiciones que se acepta al crear la cuenta (privacidad.html)
+const VERSION_PRIVACIDAD = "2026-12-02-v3.10";   // versión de privacidad/condiciones que se acepta al crear la cuenta (privacidad.html)
 
 export const CUENTA = {
   activa: MODO_CUENTA,
@@ -183,6 +183,18 @@ export async function misMensajes() {
   } catch (e) { return []; }
 }
 
+/** Tester de Google Play: { gmail, estado: pendiente | anadido } o null. */
+export async function miTester() {
+  try { return await rpc("mi_tester"); } catch (e) { return undefined; }
+}
+/** Guarda la cuenta de Google con la que quiere probar la app. Devuelve ok | invalido | error. */
+export async function guardarTester(gmail) {
+  try { return (await rpc("guardar_tester", { p_gmail: gmail })).estado; } catch (e) { return "error"; }
+}
+export async function quitarTester() {
+  try { await rpc("quitar_tester"); return true; } catch (e) { return false; }
+}
+
 // ---------- administración (el servidor comprueba siempre que quien llama es administradora) ----------
 export const adminResumen = () => rpc("admin_resumen");
 export const adminUsuarios = (buscar = "", desde = 0, limite = 50) => rpc("admin_usuarios", { p_buscar: buscar || null, p_desde: desde, p_limite: limite });
@@ -192,6 +204,9 @@ export const adminPruebasTerminadas = (dias = 22) => rpc("admin_pruebas_terminad
 export const adminAccion = (user, accion, valor = null) => rpc("admin_accion", { p_user: user, p_accion: accion, p_valor: valor });
 export const adminMensajes = (estado = null) => rpc("admin_mensajes", { p_estado: estado });
 export const adminResponder = (id, estado, respuesta = null) => rpc("admin_responder", { p_id: id, p_estado: estado, p_respuesta: respuesta });
+export const adminTesters = () => rpc("admin_testers");
+/** users: lista de user_id, o null = todos los pendientes. estado: anadido | pendiente. Devuelve cuántos cambió. */
+export const adminTestersMarcar = (users, estado) => rpc("admin_testers_marcar", { p_users: users, p_estado: estado });
 
 let copiaYo = null;
 /** «Ver la web como otra persona»: carga sus listas y destinos en pantalla, en solo lectura (no se guarda nada). Queda anotado en el servidor. */

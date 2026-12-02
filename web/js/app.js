@@ -10,10 +10,11 @@ import { yo, invitar } from "./yo.js";
 import { ajustes } from "./ajustes.js";
 import { admin } from "./admin.js";
 import { ayuda } from "./ayuda.js";
+import { inicio } from "./inicio.js";
 import { iniciarCuenta, CUENTA, salirVerComo } from "./cuenta.js";
 import { registrarSW, resincronizarAvisos } from "./avisos.js";
 
-const VISTAS = { semana, historico, vacantes, mapa, yo, ajustes, admin, ayuda, invitar };
+const VISTAS = { inicio, semana, historico, vacantes, mapa, yo, ajustes, admin, ayuda, invitar };
 const NECESITA_VACANTES = new Set(["vacantes", "mapa", "yo"]);
 const PESTANA = { ajustes: "yo", admin: "yo", invitar: "yo" };      // estas cuelgan de «Mi seguimiento»
 const raiz = document.getElementById("vista");
@@ -30,7 +31,7 @@ function avisoVerComo() {
 
 async function pintar() {
   const { vista, params } = leerRuta();
-  const nombre = VISTAS[vista] ? vista : "semana";
+  const nombre = VISTAS[vista] ? vista : "inicio";
   document.querySelectorAll(".pestanas a").forEach((a) => {
     if (a.dataset.vista === (PESTANA[nombre] || nombre)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
